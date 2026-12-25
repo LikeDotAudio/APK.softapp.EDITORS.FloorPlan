@@ -154,3 +154,31 @@ The copies are generated. Do not edit them here. The source is `shared/` in the 
 ## Launcher entry and tests
 
 `display.json` names the launcher entry. `npm test` runs `node --test` (`package.json`).
+
+## Audit additions
+
+| Item | Content | Kept at |
+|---|---|---|
+| Block | `{type: 'floorplan', id, name, scaleRatio, pixelsPerMeter, width_m, height_m, activeFloorId, floors[], rooms, drops}`; `rooms` and `drops` mirror the active floor | `js/floorPlanModel.js:457` |
+| Input form without floors | `rooms` and `drops` at the top go into the first default floor | `js/floorPlanModel.js:279` |
+| Floor / room | floor `{id, name, level, elevation_mm?, rooms, drops}`; room `{id, name, color, ceilingHeight_m, roomType, meanAbsorption, target_rt60, nc_rating, mixPosition {x, y}, polygon[{x, y}], speakers?}` (metres) | `js/ifc/floorPlanIfc.js:73` |
+| Drop | `{id, refdes, label, category, x, y, room, circuit, bimId?, bimRef?}`; `x`, `y` in metres | `js/floorPlanModel.js:348` |
+| Drop categories | `AUDIO, VIDEO, DATA, SPEAKER, MIC, POWER, ACOUSTIC_PANEL, DIFFUSER, ACOUSTIC_MIC` | `js/floorPlanModel.js:4` |
+| Room types | `Control Room (LEDE)`, `Iso Booth`, `Live Studio`, `Equipment / Machine Room`, `Production Space`, `Unclassified` | `js/floorPlanModel.js:73` |
+| GeoJSON export | `FeatureCollection`; room `Polygon` `{id, name, kind: 'room', area_sqm, acoustics}`; drop `Point` `{id, refdes, label, category, room, circuit}`; coordinates in plan metres, not longitude and latitude; MIME `application/geo+json` | `js/floorPlanModel.js:418` |
+| Open Block | accepts `.json`, `.geojson`; refuses a bare GeoJSON export | `js/app.js:354` |
+| File names | plan name in lower case, spaces to `_` | `js/app.js:57`, `js/app.js:380` |
+| Table id | `floorplan-discovered` | `js/app.js:371` |
+| SVG hooks | `#floorplan-canvas-svg`, `.drop-marker[data-drop-id]`, `.room-group[data-room-id]`, `.floor-tab[data-floor-id]` | `js/floorPlanSvg.js` |
+| API base override | `window.APK_BIM_API` (default `/api/bim`); `Accept: model/step, application/x-step` | `js/partTypes.js:10` |
+| Schema id | `apk.floorplan/ifc@1`; storey height when not stated 4000 mm per level | `js/ifc/floorPlanIfc.js:44` |
+| Drop to IFC | SPEAKER, MIC, VIDEO: `IfcAudioVisualAppliance`; AUDIO, DATA, POWER: `IfcOutlet`; ACOUSTIC_MIC: `IfcSensor`; ACOUSTIC_PANEL, DIFFUSER: `IfcCovering`; other: `IfcBuildingElementProxy` | `js/ifc/floorPlanIfc.js:49` |
+| IFC sets | `APK_FloorPlan {Schema, PlanId, ScaleRatio, PixelsPerMetre, Width, Height, ActiveFloorId, Extra}`; `APK_FloorPlanStorey`; `APK_FloorPlanRoom`; `APK_RoomAcoustics`; `APK_FloorPlanDrop`; `APK_Part` (stub type); `Pset_SpaceCommon`; `Qto_SpaceBaseQuantities`. `Extra` holds other keys as JSON | `js/ifc/floorPlanIfc.js:107` |
+| Other IFC content | mix position: `IfcAnnotation` `LISTENING_POSITION`; named circuit: `IfcDistributionCircuit` + `IfcRelAssignsToGroup` | `js/ifc/floorPlanIfc.js:188` |
+| Read errors | `FloorPlanIfcError`, code `bad_input` | `js/ifc/floorPlanIfc.js:258` |
+
+## Audit coverage
+
+Read in full: `js/app.js`, `js/floorPlanModel.js`, `js/partTypes.js`, `js/ifc/partType.js`, `js/ifc/floorPlanIfc.js` and `js/floorPlanSvg.js` (long lines cut), `config/discovered.json`, `display.json`. `js/softappLink.js`, `js/bimLibrary.js`, `js/ifc/stepWriter.js` have the same bytes as files read in EDITORS.DSPmockUp, EDITORS.BOM and EDITORS.DrawingSheet.
+Read in part: `index.html` (buttons and script tags).
+Not read: `css/`, `package.json`, `README.md`, `scripts/`, `test/`, `vendor/`.
